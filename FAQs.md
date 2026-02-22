@@ -371,6 +371,8 @@ Those approaches risk data corruption, crashes, or privacy leaks.
 
 Appify shows the real cost of isolation and leaves control in the user’s hands.
 
+[Full comparison table](https://bobbycomet.github.io/Appify/)
+
 So, 17 apps made in total can reach 6.3 GB from testing, with all the heavy hitters, YouTube, Kick, two anime sites, and Twitch, all active, came out to be 6.8 GB. This is for all 17 apps, not individual; 6.3 GB for one would be insane.
 
 ## What is the RAM usage?
