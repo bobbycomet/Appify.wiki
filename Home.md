@@ -317,6 +317,12 @@ Extensions themselves are installed inside the browser profile directory, which 
 ---
 
 ## Troubleshooting
+**Browser updates and Appified app updates**
+If your browser says it can't update, close all apps made with Appify, close the main browser, and let it update. 
+If your browser still does not update:
+- sudo apt update && sudo apt upgrade
+- Check the package manager if it is a snap or Flatpak, and update it there
+- If your browser was installed with a .deb like Edge, download the newest .deb, and install it with your package manager or gdebi if you have it
 
 **Browser dropdown shows my browser as unavailable**
 Your browser may be installed under a different package name. Install the browser first, then click **Rescan Browsers** from the hamburger menu.
