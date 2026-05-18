@@ -348,6 +348,38 @@ Open `~/.pwa_manager/config.json` and confirm the entry is present. If yes, clic
 **`config.json` has an old `cmd` field for a browser**
 This is harmless. v2.0 ignores `cmd` and detects the binary at runtime. No manual editing needed.
 
+>**IMPORTANT:** If you realize you can't launch anything, run this command below. Appify makes PWAs from the browser as an engine, so you may have hit the X11 limit. Try closing tabs and Appified apps.
+
+```
+lsof -U | awk '{print $1}' | sort | uniq -c | sort -nr | head -20
+```
+
+It might give you something like this: 
+```
+    560 msedge
+    294 Discord
+    168 dbus-daem
+     81 brave
+     69 gamemoded
+     36 pipewire-
+     36 pipewire
+     23 dolphin
+     22 xdg-deskt
+     22 ksmserver
+     16 evolution
+     15 kded5
+     13 DiscoverN
+     12 plasmashe
+     12 kwin_x11
+     10 wireplumb
+      9 konsole
+      9 kalendara
+      9 blueman-a
+      8 python
+
+```
+
+
 ---
 
 *Appify Migration Guide — v1.0.x → v2.0.0*
