@@ -1,4 +1,4 @@
-# Appify 2.1.0: Complete Guide to Debugging, Logging, Backups, and Reporting Issues
+# Appify 2.2.3: Complete Guide to Debugging, Logging, Backups, and Reporting Issues
 
 **Discord Community:** [https://discord.gg/7fEt5W7DPh](https://discord.gg/7fEt5W7DPh)  
 **GitHub:** [https://github.com/bobbycomet/Appify](https://github.com/bobbycomet/Appify)
@@ -12,11 +12,11 @@
 
 ## Logging
 
-Appify 2.1.0 uses Python's standard logging module at the DEBUG level, meaning every significant action — browser detection, profile writes, launch commands, update checks, extension filtering — is recorded.
+Appify 2.x uses Python's standard logging module at the DEBUG level, meaning every significant action — browser detection, profile writes, launch commands, update checks, extension filtering — is recorded.
 
 ### Log File Location
 
-`~/.pwa_manager/launch.log`
+`~/.appify/launch.log`
 
 The log directory is created automatically on the first run if it does not exist. The file is UTF-8 encoded and appended across sessions, so you can always scroll back through previous runs.
 
@@ -36,7 +36,7 @@ Examples:
 2025-06-01T14:22:01 [INFO] Default browser: firefox
 2025-06-01T14:22:01 [INFO] Available browsers: firefox, brave, chromium
 2025-06-01T14:22:08 [DEBUG] LAUNCH: YouTube via Firefox (Native)
-2025-06-01T14:22:08 [DEBUG] WRAPPER: /home/user/.pwa_manager/scripts/pwa-launch-youtube.sh
+2025-06-01T14:22:08 [DEBUG] WRAPPER: /home/user/.appify/scripts/pwa-launch-youtube.sh
 ```
 
 ### Log Levels Used
@@ -51,7 +51,7 @@ Examples:
 You can watch the log in real time in a terminal while using Appify:
 
 ```
-tail -f ~/.pwa_manager/launch.log
+tail -f ~/.appify/launch.log
 ```
 
 This is the fastest way to diagnose launch failures or silent errors.
@@ -70,7 +70,7 @@ When Appify starts, a system info banner is shown at the top of the main window.
 - Number of browsers detected
 - Current default browser
 
-The window title also shows the session and compositor, for example: "Appify 2.1.0 • WAYLAND/Hyprland"
+The window title also shows the session and compositor, for example: "Appify 2.2.3 • WAYLAND/Hyprland"
 
 This is the quickest sanity check that Appify has correctly detected your environment.
 
@@ -98,19 +98,19 @@ Apps without the checkmark have not been installed yet. If you expect an app to 
 
 Every installed PWA has a generated launch script at:
 
-`~/.pwa_manager/scripts/pwa-launch-<app-slug>.sh`
+`~/.appify/scripts/pwa-launch-<app-slug>.sh`
 
 Opening this file in a text editor shows the exact command being run, including all browser flags, profile paths, Wayland/X11 flags, and nice/ionice values. Running it directly in a terminal is the best way to reproduce a launch failure and capture the browser's own error output:
 
 ```
-bash ~/.pwa_manager/scripts/pwa-launch-youtube.sh
+bash ~/.appify/scripts/pwa-launch-youtube.sh
 ```
 
 ### Profile Directory
 
 Each PWA has its own isolated browser profile stored at:
 
-`~/.pwa_manager/profiles/<app-slug>/`
+`~/.appify/profiles/<app-slug>/`
 
 Inside you will find:
 
@@ -123,7 +123,7 @@ If an app fails to launch or behaves oddly, deleting just the browser data files
 ### How to Debug Issues
 
 - **App won't launch**  
-  → Check `~/.pwa_manager/launch.log` for a [ERROR] or [WARNING] line.  
+  → Check `~/.appify/launch.log` for a [ERROR] or [WARNING] line.  
   → Run the wrapper script directly in a terminal (see above).  
   → Make sure the browser is still installed: try Rescan Browsers.
 
@@ -140,11 +140,11 @@ If an app fails to launch or behaves oddly, deleting just the browser data files
   → The Firefox profile may not have been initialized correctly. Uninstall and reinstall the app in Appify to regenerate the profile with the correct `user.js` isolation settings.
 
 - **Config errors on startup**  
-  → If `config.json` is corrupt, Appify falls back to defaults and logs a WARNING. Back up and delete `~/.pwa_manager/config.json` to reset.
+  → If `config.json` is corrupt, Appify falls back to defaults and logs a WARNING. Back up and delete `~/.appify/config.json` to reset.
 
 ## Backing Up & Restoring Profiles
 
-Appify 2.1.0 includes a full profile backup system accessible both from the main window and the hamburger menu.
+Appify 2.1.0+ includes a full profile backup system accessible both from the main window and the hamburger menu.
 
 ### What Gets Backed Up
 
@@ -159,7 +159,7 @@ A backup archive is a `.tar.gz` file that contains:
 
 ### Backup Storage Location
 
-`~/.pwa_manager/.backup/<app-slug>/`
+`~/.appify/.backup/<app-slug>/`
 
 Each app gets its own sub-folder. Archive filenames are timestamped:
 
@@ -167,7 +167,7 @@ Each app gets its own sub-folder. Archive filenames are timestamped:
 
 Example:
 
-`~/.pwa_manager/.backup/youtube/youtube_backup_20250601_142208.tar.gz`
+`~/.appify/.backup/youtube/youtube_backup_20250601_142208.tar.gz`
 
 ### Maximum Backups Per App
 
@@ -227,7 +227,7 @@ If you run into a bug, unexpected behaviour, or a crash, the fastest way to get 
 Gathering the right information before you post will help the issue get resolved much faster. Please collect the following:
 
 1. **Appify Version**  
-   Shown in the window title: "Appify 2.1.0 ..."
+   Shown in the window title: "Appify 2.2.3 ..."
 
 2. **Session & Compositor**  
    Also shown in the title bar, e.g. "WAYLAND/Hyprland" or "X11".
@@ -237,20 +237,20 @@ Gathering the right information before you post will help the issue get resolved
 
 4. **The Log File**  
    Copy the relevant section from:  
-   `~/.pwa_manager/launch.log`  
+   `~/.appify/launch.log`  
    For a launch failure, look for lines near the timestamp when it happened. For a startup issue, copy from the beginning of the most recent session (the first `[INFO] Session:` line).  
    You can view it with:  
    ```
-   cat ~/.pwa_manager/launch.log
+   cat ~/.appify/launch.log
    ```  
    or  
    ```
-   tail -100 ~/.pwa_manager/launch.log
+   tail -100 ~/.appify/launch.log
    ```
 
 5. **The Wrapper Script (for launch failures)**  
    If an app fails to launch, attach the contents of:  
-   `~/.pwa_manager/scripts/pwa-launch-<app-slug>.sh`
+   `~/.appify/scripts/pwa-launch-<app-slug>.sh`
 
 6. **Steps to Reproduce**  
    Describe exactly what you did, step by step, so the issue can be reproduced.
