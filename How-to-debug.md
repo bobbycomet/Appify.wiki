@@ -18,7 +18,7 @@ Appify 2.1.0 uses Python's standard logging module at the DEBUG level, meaning e
 
 `~/.pwa_manager/launch.log`
 
-The log directory is created automatically on first run if it does not exist. The file is UTF-8 encoded and appended to across sessions, so you can always scroll back through previous runs.
+The log directory is created automatically on the first run if it does not exist. The file is UTF-8 encoded and appended across sessions, so you can always scroll back through previous runs.
 
 ### Log Format
 
@@ -66,7 +66,7 @@ In addition to the log file, all log output is also written to stderr. If you la
 
 When Appify starts, a system info banner is shown at the top of the main window. It displays:
 
-- Display server (X11, WAYLAND, or WAYLAND/Hyprland, etc.)
+- Display server (X11, WAYLAND, Wayland/Hyprland, etc.)
 - Number of browsers detected
 - Current default browser
 
@@ -74,9 +74,9 @@ The window title also shows the session and compositor, for example: "Appify 2.1
 
 This is the quickest sanity check that Appify has correctly detected your environment.
 
-### About Dialog
+### About Dialogue
 
-The About dialog (hamburger menu → About) shows the full list of currently detected and installed browsers, your session type, and your default browser. This is useful for verifying that your browser was found correctly, especially for Flatpak or Snap installs.
+The About dialogue (hamburger menu → About) shows the full list of currently detected and installed browsers, your session type, and your default browser. This is useful for verifying that your browser was found correctly, especially for Flatpak or Snap installs.
 
 ### Rescan Browsers
 
@@ -128,11 +128,11 @@ If an app fails to launch or behaves oddly, deleting just the browser data files
   → Make sure the browser is still installed: try Rescan Browsers.
 
 - **Browser not appearing in the dropdown**  
-  → The browser may be installed in a location Appify doesn't check.  
+  → The browser may be installed in a location that Appify doesn't check.  
   → Try running Appify from a terminal and check stderr for scan output.  
   → Use Rescan Browsers after installing the browser.
 
-- **Wayland app opens on wrong display or crashes**  
+- **Wayland app opens on the wrong display or crashes**  
   → Check that the correct compositor is shown in the title bar.  
   → Check the wrapper script — the `--ozone-platform` and `--enable-features` flags should match your compositor.
 
@@ -171,7 +171,7 @@ Example:
 
 ### Maximum Backups Per App
 
-Appify keeps a maximum of 10 backups per app. Once you create an 11th backup, the oldest archive is automatically deleted. A notice is written to the log:
+Appify keeps a maximum of 10 backups per app. Once you create an 11th backup, the oldest archive is automatically deleted. A notice is written in the log:
 
 ```
 [INFO] Pruned old backup: youtube_backup_20250530_091532.tar.gz
@@ -189,7 +189,7 @@ Appify keeps a maximum of 10 backups per app. Once you create an 11th backup, th
 
 1. Select an installed app from the dropdown.
 2. Open the hamburger menu → Backup Manager.
-3. Click "Backup Now" inside the Backup Manager dialog.
+3. Click "Backup Now" inside the Backup Manager dialogue.
 
 ### How to Restore a Backup
 
@@ -233,7 +233,7 @@ Gathering the right information before you post will help the issue get resolved
    Also shown in the title bar, e.g. "WAYLAND/Hyprland" or "X11".
 
 3. **Browser & Install Type**  
-   Which browser were you using? Was it native, Flatpak, or Snap? (Check the About dialog — hamburger menu → About.)
+   Which browser were you using? Was it native, Flatpak, or Snap? (Check the About dialogue, hamburger menu → About.)
 
 4. **The Log File**  
    Copy the relevant section from:  
@@ -265,7 +265,7 @@ Gathering the right information before you post will help the issue get resolved
 3. Write a short summary of the issue as your message.
 4. Paste the log output inside a code block by wrapping it with triple backticks:  
    ```
-   2025-06-01T14:22:08 [ERROR] Browser firefox not found
+   2025-06-01T14:22:08 [ERROR] Browser Firefox not found
    ...
    ```
 5. If the log is very long, upload it as a .txt file attachment instead of pasting it directly.
