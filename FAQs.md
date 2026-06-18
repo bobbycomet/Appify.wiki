@@ -58,7 +58,11 @@ You can also trigger the migration at any time from **hamburger menu → Migrate
 
 After migration, some browser extensions may appear disabled. This is a browser limitation caused by the path change, not an Appify bug. Open the extension manager in the affected app's browser and click Repair on any that need it. Ad blockers are most commonly affected.
 
-You may have the ~/.pwa_manager left in your home directory after migrating; just delete it after you confirm the migration is complete. If you have any other migration issues, go to the Discord and tag me.
+You may have the ~/.pwa_manager left in your home directory after migrating; just delete it after you confirm the migration is complete. If you have double the apps, one is likely the old ~/.pwa_manager, just look in properties (or edit application), go to the application tab, you will see a box for program. In the program box, you will see the launch command for the .sh file. If you see the .pwa_manager, replace it with .appify, and it will merge with the newer one, so there will only be one .desktop file.
+
+Example: '/home/user/.pwa_manager/scripts/pwa-launch-youtube.sh' change it to '/home/user/.appify/scripts/pwa-launch-youtube.sh'
+
+If you have any other migration issues, go to the Discord and tag me.
 
 ---
 
@@ -152,7 +156,7 @@ This is a browser limitation, not an Appify design choice.
 
 **For per-app backups:** Appify 2.2.2+ detects recorded extensions before backing up and shows a warning dialog listing them by name. You can cancel, remove the extensions, then back up cleanly, or proceed knowing the backup may be unstable.
 
-**For Export All Data:** Appify 2.2.3+ shows a warning before the file chooser opens: "Extensions cannot be exported due to browser limitations. It is recommended to uninstall them before continuing. You will need to reinstall them on the destination machine." You choose Yes to proceed or No to cancel.
+**For Export All Data:** Appify 2.2.3+ shows a warning before the file chooser opens: "Extensions cannot be exported due to browser limitations. It is recommended to uninstall them before continuing. You will need to reinstall them on the destination machine." You choose Yes to proceed or No to cancel. If you have the apps pinned in the taskbar, remove them before continuing. 
 
 ---
 
