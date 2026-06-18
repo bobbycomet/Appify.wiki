@@ -60,7 +60,7 @@ After migration, some browser extensions may appear disabled. This is a browser 
 
 You may have the ~/.pwa_manager left in your home directory after migrating; just delete it after you confirm the migration is complete. If you have double the apps, one is likely the old ~/.pwa_manager, just look in properties (or edit application), go to the application tab, you will see a box for program. In the program box, you will see the launch command for the .sh file. If you see the .pwa_manager, replace it with .appify, and it will merge with the newer one, so there will only be one .desktop file.
 
-Example: '/home/user/.pwa_manager/scripts/pwa-launch-youtube.sh' change it to '/home/user/.appify/scripts/pwa-launch-youtube.sh'
+Example: `/home/user/.pwa_manager/scripts/pwa-launch-youtube.sh` change it to `/home/user/.appify/scripts/pwa-launch-youtube.sh`
 
 If you have any other migration issues, go to the Discord and tag me.
 
