@@ -1,475 +1,232 @@
-# Appify Migration Guide: v1.0.x → v2.0.0
+# Appify Migration & Architecture Guide: v1.x / v2.x → v3.0
 
 ---
 
 ## Overview
 
-Appify 2.0.0 is a major release built around intelligent browser detection and native Wayland/X11 support. Your config file is backwards-compatible, and Appify will migrate your data automatically on first launch — but installed PWAs created with v1.0 need to be **reinstalled** so their launch scripts are regenerated using the new detection system.
+**Appify 3.0** is a major architectural release. The core engine (isolated profiles, browser detection, launcher generation, Wayland/X11 handling) is unchanged from the mature 2.2.x line, but the entire UI layer was rewritten, and several new capabilities were added on top.
 
-**What stays the same:**
-- Your app list, URLs, kiosk flags, and extension records are all preserved
-- Config directory location is unchanged: `~/.pwa_manager/`
-- Profile directories and all browser profile data (logins, cookies, extensions) are untouched
-- Dark mode, nice/ionice, and GPU settings carry over automatically
-
-**What requires a reinstall of each PWA:**
-- Launch wrapper scripts (`.sh` files) must be regenerated — this is what the reinstall does
-- Browser detection is now smarter; the wrapper is built differently for native vs Flatpak vs Snap
-- Wayland/X11 flags are now injected dynamically; old scripts lack these flags
-- The default browser is now auto-detected from your system rather than always defaulting to `Edge`
-
----
-
-## What's New in v2.0.0
-
-### 1. Intelligent Browser Detection
-
-Appify now auto-detects every installed browser at startup, checking for native binaries, Flatpak packages, and Snap packages. The result is stored in config as `available_browsers`, and the best default is selected automatically.
-
-| | v1.0 | v2.0 |
+| | What stays the same | What changed |
 |---|---|---|
-| Browser command | Hard-coded `cmd` in config (e.g. `brave-browser-stable`) | `detect_browser_installation()` probes PATH, Flatpak, and Snap at runtime |
-| Flatpak/Snap | Required manual flag in browser config | Installation type is detected and launch command is built accordingly |
-| Missing browser | Silently failed or used wrong binary | Install is blocked with a clear error message |
+| **Data** | App list, URLs, kiosk/gamepad flags, extension records, profiles, logins, cookies | Config directory preferred location is now `~/.appify` (migration still user-confirmed) |
+| **Engine** | Browser detection, wrapper generation, display-server flags, WebHID, nice/ionice | Improved Chromium text-input fixes, Firefox lock handling, Force X11/XWayland option |
+| **UI** | All previous options remain available | Full rewrite from GTK4/libadwaita → **PyQt6** + Griffin Dark/Light theme |
+| **Catalog** | Built-in apps still exist | Now data-driven via remote `store.json` (no Appify update required to add apps) |
+
+**Bottom line for upgraders**
+
+- Your existing apps, profiles, and settings are preserved.
+- You do **not** need to reinstall every PWA just because you moved to 3.0.
+- You **do** need to regenerate wrappers (or reinstall) if you want the newest Chromium input fixes, Force X11 mode, or updated Firefox lock handling.
+- If you are still on `~/.pwa_manager`, use **Menu → Migrate to .appify…** when ready.
 
 ---
 
-### 2. Wayland & X11 Native Support
+## What's New in 3.0
 
-The launcher wrapper now detects your display server (Wayland or X11) and injects the correct flags for Chromium-based browsers automatically. Firefox receives separate handling for kiosk mode on each session type.
+### 1. PyQt6 Port + Griffin Theme
 
-| | v1.0 | v2.0 |
-|---|---|---|
-| Chromium flags | `--ozone-platform-hint=auto` (guesses at runtime) | Wayland → `--ozone-platform=wayland` + `UseOzonePlatform` flags; X11 → GL flags for Nvidia |
-| Firefox kiosk | Always forced `GDK_BACKEND=x11` | Only sets Wayland env vars when actually on Wayland |
-| UI visibility | Session type not shown | Shown in title bar and System Info banner |
+The entire UI was rewritten from GTK4/libadwaita to **PyQt6**. Functionality is identical; only the toolkit and visual style changed.
+
+- **Griffin Dark Theme** (default) — deep navy backgrounds, blue accents, matching the rest of the Griffin toolset.
+- **Griffin Light Theme** — fully supported and fixed in 3.0.1+.
+- Toggle lives in the toolbar (Dark Mode / Light Mode).
+
+### 2. Data-Driven Catalog (`store.json`)
+
+Apps and extension presets are no longer hard-coded inside Appify.
+
+- Catalog is fetched from GitHub (`store.json`), validated, and cached locally (`~/.appify/store_cache.json`).
+- New default apps and extension presets can ship without an Appify release.
+- The official catalog is protected by GitHub CODEOWNERS.
+- **Menu → Refresh Catalog** forces a re-fetch.
+- **Menu → Restore Default Apps** re-applies the catalog (does not touch installed profiles).
+
+### 3. Launch Button
+
+A prominent **▶ Launch App** button lets you test any installed app directly from the manager without opening your application menu.
+
+### 4. Advanced Options Improvements
+
+All advanced settings are now in a collapsible panel with tooltips:
+
+- Kiosk Mode
+- GPU Acceleration
+- **Force X11/XWayland Mode** (new) — routes Chromium-based apps through XWayland to work around upstream Chromium Wayland text-input-v3 bugs
+- WebHID Gamepad
+- Nice / I/O priority
+- Firefox `userChrome.css` / `userContent.css` (now editable as raw text fields, not just file paths)
+
+### 5. Chromium Text-Input Fixes (3.0.2)
+
+- On **X11**, Chromium-based wrappers now export `GTK_IM_MODULE=xim` so text fields accept keystrokes instead of only showing a blinking caret.
+- On **Wayland**, the new **Force X11/XWayland** option works around Chromium’s native text-input-v3 issues that can appear or worsen after browser updates.
+- Existing apps need **Regenerate All Wrappers** (or a reinstall) to pick these up.
+
+### 6. Custom Icons
+
+- Auto-download still works (icon.horse → Google → site favicon).
+- You can now browse for a custom PNG/JPEG/GIF/BMP/ICO/SVG.
+- “Reset to Auto” discards the custom icon and re-downloads the favicon.
+- Custom icons are marked in `profile.json` so future updates do not overwrite them.
+
+### 7. Sorting, Bulk Actions & Self-Update
+
+- Sort apps by **Name**, **Category**, **Recently Used**, or **Installed First**.
+- **Install All in Category** — installs every missing catalog app in a chosen category.
+- **Backup All Installed Apps**.
+- **Update Settings** (Menu) — check for Appify updates, one-click download & install (AppImage or `.deb`), optional systemd timer for automatic checks (hourly / daily / weekly / custom).
+
+### 8. Firefox Reliability
+
+- Opening the extension store (or adding a custom extension) while the app is already running now correctly remotes the URL into the existing window instead of showing “Firefox is already running, but is not responding”.
+- Stale profile locks from crashes are detected and cleared automatically.
+
+### 9. Categories Expanded
+
+Categories now include (among others):
+
+AI & Search · Productivity · Communication · Social · Streaming · Cloud Gaming · Art & Design · Streaming Tools · Utilities · Shopping · News & Knowledge · Developer Tools · Education · Music · Finance
 
 ---
 
-### 3. Default Browser Auto-Detection
+## Migration Paths
 
-v1.0 defaulted every new app to `edge`. v2.0 reads your system default browser via `xdg-settings`, `mimeapps.list`, or `gio mime` and uses that as the starting selection. You can still override it per-app.
+### From 2.2.x → 3.0
+
+1. Install Appify 3.0 (`.deb` or AppImage).
+2. Launch it. Your config is read automatically.
+3. If you are still on `~/.pwa_manager`, the migration dialogue appears (or use **Menu → Migrate to .appify…**).
+4. Optional but recommended: **Menu → Regenerate All Wrappers** so every installed app picks up the 3.0.2 Chromium input fixes and latest Firefox lock handling.
+5. (Optional) Open **Update Settings** and enable automatic update checks if desired.
+
+No per-app reinstall is required for a normal 2.2 → 3.0 upgrade.
+
+### From 1.x → 3.0
+
+1. Install Appify 3.0.
+2. On first launch, the config is migrated (apps, global settings).
+3. Complete the `.appify` directory migration if prompted.
+4. **Reinstall each installed PWA once** (or use Regenerate All Wrappers after the first successful install of one app) so launch scripts are rebuilt with modern browser detection, Wayland/X11 flags, and the new input fixes.
+5. Re-check Kiosk, Gamepad, and GPU settings for cloud-gaming apps — these flags are reapplied on Install/Update Settings.
+
+### Directory Migration (`~/.pwa_manager` → `~/.appify`)
+
+- Introduced in 2.2.3, still present and recommended in 3.0.
+- User-confirmed only; nothing is deleted.
+- After migration, some browser extensions may appear disabled (browser limitation caused by the path change). Open the app’s browser → extension manager → **Repair** (or toggle off/on). Ad blockers are the most commonly affected.
+- Trigger anytime: **Menu → Migrate to .appify…**
 
 ---
 
-### 4. Expanded Browser Support
+## Config & Data Locations (3.0)
 
-| Browser | v1.0 | v2.0+ |
-|---|---|---|
-| Firefox | ✅ Native, Flatpak, Snap | ✅ Native, Flatpak, Snap |
-| Microsoft Edge | ✅ Native, Flatpak, Snap | ✅ Native, Flatpak, Snap |
-| Brave | ✅ Native, Flatpak | ✅ Native, Flatpak, Snap |
-| Vivaldi | ✅ Native | ✅ Native, Flatpak, Snap |
-| Google Chrome | ❌ Not supported | ✅ Native, Flatpak, Snap |
-| Chromium | ❌ Not supported | ✅ Native, Flatpak, Snap |
-| Opera | ✅ Partial | ✅ Native, Flatpak, Snap |
-| Ungoogled Chromium | ❌ Not supported | ✅ Native only |
-
----
-
-### 5. Enhanced WebHID / Gamepad Flags
-
-Cloud gaming PWAs now receive three Chromium flags instead of one.
-
-| v1.0 | v2.0+ |
+| Item | Path |
 |---|---|
-| `--enable-features=WebHID --ozone-platform-hint=auto` | `--enable-features=WebHID --enable-gamepad-button-axis-events --disable-features=WebHidBlocklist` (+ dynamic display flags) |
+| Config | `~/.appify/config.json` |
+| Profiles | `~/.appify/profiles/<slug>/` |
+| Launchers | `~/.appify/scripts/pwa-launch-<slug>.sh` |
+| Desktop files | `~/.local/share/applications/pwa-<slug>-manager.desktop` |
+| Icons | `~/.local/share/icons/hicolor/512x512/apps/<slug>.png` |
+| Backups | `~/.appify/.backup/<slug>/` |
+| Store cache | `~/.appify/store_cache.json` |
+| Launch log | `~/.appify/launch.log` |
+
+Legacy path `~/.pwa_manager` continues to work until you migrate.
 
 ---
 
-### 6. New Config Fields
+## Key Behaviour Notes for 3.0
 
-These fields are written to `~/.pwa_manager/config.json` automatically on first launch. You do not need to add them manually.
-
-| Field | Example Value | Description |
-|---|---|---|
-| `session_type` | `"wayland"` | Detected display server: `wayland`, `x11`, or `unknown` |
-| `available_browsers` | `{"edge": {...}, "firefox": {...}}` | Map of installed browsers detected at startup |
-| `browser_type` | `"native"` (stored in `profile.json`) | Per-PWA install method: `native`, `flatpak`, or `snap` |
-
----
-
-### 7. New UI Elements
-
-- **System Info Banner** — shows Display Server, Browsers Found count, Default browser, and WebHID portal status at the top of the window
-- **Title bar subtitle** — shows the detected session type (e.g. `Appify 2.0.0 • WAYLAND`)
-- **Rescan Browsers** — hamburger menu option to re-detect browsers without restarting Appify
-- **Restore Default Apps** — hamburger menu option to re-add any missing built-in app entries
+- **Default browser** is still auto-detected every startup from `xdg-settings` / mimeapps / `gio`.
+- Per-app browser choice is stored in `profile.json` and is never overwritten by the global default.
+- `browser_override` (hard lock) and `recommended_browser` (soft suggestion) from the catalog are respected.
+- Global GPU / x11_fallback / kiosk / nice / ionice defaults live in `config.json`; per-app values live in `profile.json`.
+- Firefox CSS is now stored as the actual CSS text in `profile.json` (`userChrome` / `userContent`) and written to `<profile>/chrome/` on every install/regenerate.
+- Stale Firefox launch args that still contained `--user-data-dir` are automatically corrected on startup and wrappers are regenerated.
 
 ---
 
-## What's New in v2.2.x
+## Comparison: Appify vs Other Linux PWA / Web-App Tools
 
-These features were added after the initial v2.0 release. No migration is needed for any of them — they activate automatically when you update.
+| Feature | **Appify 3.0** | Linux Mint Web App Manager | Browser “Install as App” (Chrome/Edge/Brave) | Nativefier / Pake | WebCatalog | Lycan |
+|---|---|---|---|---|---|---|
+| **Engine** | Your already-installed browser (native / Flatpak / Snap) | Your installed browser | Same browser instance | Bundled Electron or system WebView | Bundled / managed Chromium | WebKitGTK (wry) |
+| **Profile isolation** | Full per-app profile | Per-app profile | Shared with main browser profile | Separate app data dir | Multi-profile / workspaces | Per-app profile |
+| **True isolation (cookies, extensions, storage)** | Yes | Partial / limited | No | Yes (separate process) | Yes | Yes |
+| **Uses existing browser** | Yes (no extra Chromium download) | Yes | Yes | No (bundles or WebView) | Usually no | No (WebKit) |
+| **Browser choice** | Firefox, Edge, Brave, Chrome, Chromium, Vivaldi, Opera, Ungoogled | Multiple installed browsers | Only the browser you are using | N/A | Managed | Fixed WebKit |
+| **Wayland / X11 aware** | Full (Ozone flags, compositor detection, Force X11 option) | Basic | Browser’s own | Tool-dependent | Limited on Linux | Basic |
+| **Extension support** | Per-app presets + custom + store launcher | Limited | Shared with main profile | Possible but manual | Limited | Built-in ad/tracker blocker |
+| **Catalog of popular sites** | Data-driven `store.json` (expandable without release) | Manual only | None | None | Large commercial catalog | Manual |
+| **Kiosk / fullscreen** | Yes | Limited | Browser dependent | Configurable | Limited | Limited |
+| **Gamepad / WebHID** | Explicit flags + portal check | No | Browser default | No | No | No |
+| **Custom CSS (Firefox)** | userChrome + userContent editors | No | No | No | No | No |
+| **Custom icons** | Auto + manual (many formats) | Yes | Browser icon | Yes | Yes | Yes |
+| **Backup / export / import** | Per-app + full data export/import | No | No | Manual | Cloud sync (paid) | Manual |
+| **Self-update of the manager** | Built-in (deb + AppImage) + optional timer | Distro packages | N/A | Manual | Yes | Manual |
+| **GUI** | Full PyQt6 (Griffin theme) | Simple GTK | Browser UI | CLI / simple | Polished commercial | TUI + CLI |
+| **Platform** | Linux (systemd-based; .deb + AppImage) | Linux Mint (and Debian/Ubuntu via package) | All platforms the browser supports | Cross-platform | Cross-platform (Linux experimental) | Linux |
+| **License / cost** | GPL-3.0, free | GPL, free | Free (browser) | Open-source, free | Freemium | Open-source, free |
+| **Best for** | Power users who want isolation, multi-browser, gaming, and deep control | Simple one-click web apps on Mint | Casual “pin this site” use | Portable standalone binaries | Multi-account / workspace users | Lightweight WebKit-based apps |
 
-### Firefox userChrome.css Support (2.2.0)
+**Summary**
 
-A **Firefox Advanced Options** frame appears in the UI whenever Firefox is the selected browser. It contains a Browse button to select a `.css` file, a Clear button to remove the selection, and a label showing the currently chosen file.
-
-When you install with a file selected, it is copied into `<profile>/chrome/userChrome.css` and the required Firefox preference is written to `user.js` automatically. The source path is saved in `profile.json`, so it persists across reinstalls.
-
-> **This is an advanced and fragile feature.** userChrome.css edits depend on Firefox's internal UI structure, which changes between updates. A file that works today may silently break after a Firefox update. This is a Firefox limitation, not an Appify one. The feature is opt-in only — if you do not select a file, nothing changes.
-
-### Nvidia X11 Screen Tearing Fix (2.2.0)
-
-Chromium-based PWAs on X11 now receive `--use-gl=desktop --ignore-gpu-blocklist` in their wrapper scripts. This forces the native OpenGL backend and prevents the EGL paths that cause tearing on Nvidia hardware. Firefox profiles on X11 also receive WebRender preferences in `user.js` for the same reason.
-
-If you installed apps before 2.2.0 and use Nvidia on X11, reinstall them (or use **Regenerate All Wrappers** in 2.2.2+) to pick up these flags.
-
-> **Note:** `--disable-gpu-sandbox` was included in 2.1.4 but removed in 2.2.0. It caused Chromium to display an "unsupported command-line flag" security warning banner on every launch and is not needed for the tearing fix.
-
-### Browse by Category (2.2.2)
-
-A collapsible **Browse by Category** panel sits below the app search. Open it, select a category, and every app in that group is listed with a ✓ next to installed ones. Clicking **Select** on any row puts that app into the main dropdown so you can install, uninstall, clone, or back it up immediately.
-
-The 11 categories are: AI & Search, Productivity, Communication, Social, Streaming, Cloud Gaming, Art & Design, Streaming Tools, Utilities, Shopping, and News & Knowledge.
-
-All built-in apps are tagged. Apps you added before 2.2.2 get their category backfilled automatically on first launch. Custom apps you added yourself have no category by default — see the Install Custom dialogue in 2.2.2+, which now includes a category selector.
-
-### Profile Size Indicator (2.2.2)
-
-The PWA Selection panel now shows the on-disk size of the selected app's profile directory below the dropdown (e.g. **Profile size: 84.2 MB**). The measurement runs in the background, so it never blocks the UI. Apps that have not been installed yet show a dash.
-
-### Regenerate All Wrappers (2.2.2)
-
-Available under the hamburger menu. Rewrites the launcher script and `.desktop` file for every installed app using your current session type and browser detection state. No profile data is touched.
-
-Use this after:
-- Switching from X11 to Wayland or vice versa
-- Moving a browser from native to Flatpak or Snap (or back)
-- Any other OS-level change that affects how browsers are invoked
-
-Previously, the only way to fix stale wrappers was to reinstall each app individually. This replaces that workflow for session and browser method changes.
-
-### Directory Rename: `.pwa_manager` → `.appify` (2.2.3)
-
-Appify's data directory has been renamed from `~/.pwa_manager` to `~/.appify`. This is **not automatic** — on first launch with an existing installation, a dialogue asks you to confirm. The migration renames the directory in place, preserving every file exactly as-is. You can also trigger it at any time from **hamburger menu → Migrate to .appify…**
-
-After migration, some browser extensions inside app profiles may appear disabled. This is a browser limitation caused by the path change, not an Appify bug. Open the app's browser, go to the extension manager, and click Repair on any that need it. Ad blockers are most commonly affected — check all extensions just in case.
-
-If you choose Later, Appify continues working from `~/.pwa_manager` until you decide to migrate. The old directory is never deleted automatically.
-
-### Export and Import All Data (2.2.3)
-
-**Export** (hamburger menu → Export All Data…) creates a zip archive of the entire `~/.appify` directory. Before the file chooser opens, Appify shows a warning: extensions cannot be exported due to browser sandbox limitations. It is recommended to uninstall them before exporting and reinstalling them on the destination machine.
-
-**Import** (hamburger menu → Import All Data…) extracts an export zip and replaces the current `~/.appify`. Before extracting, Appify renames the existing directory to a timestamped backup (e.g. `~/.appify_import_backup_20260612_143200`) so you can recover if anything goes wrong. After import, all launcher scripts are regenerated for the current machine's session type and browser paths — the imported scripts were built for the source machine and will not work as-is on a different system.
-
-Both operations run in a background thread and report progress in the status bar.
+- **Browser built-in “Install as App”** — simplest, but shares your main profile (no real isolation).
+- **Linux Mint Web App Manager** — excellent for basic use; lighter feature set than Appify.
+- **Nativefier / Pake** — produce standalone binaries; heavier (Electron) or WebView-based; no reuse of your existing browser.
+- **WebCatalog** — strong multi-account / workspace story; commercial; Linux support is secondary.
+- **Lycan** — minimal WebKit-based manager; good if you specifically want WebKit instead of Chromium/Firefox.
+- **Appify** — deepest control on Linux when you already have browsers installed and want true per-app isolation, extension presets, Wayland correctness, cloud-gaming flags, backups, and a modern-themed GUI.
 
 ---
 
-## Migration Steps: Updating v1.0 PWAs to v2.0
+## Recommended Post-Upgrade Checklist (3.0)
 
-> **Note:** Appify 2.0 reads and migrates `config.json` automatically on first launch. No manual JSON editing is needed. Your browser profile data is stored in `~/.pwa_manager/profiles/` and is never touched — your logins, cookies, and installed extensions are safe.
-
-Repeat the following steps for each PWA you have installed in v1.0.
-
-**1. Open Appify 2.0**
-Launch Appify. The System Info banner at the top confirms your display server and default browser were detected correctly.
-
-**2. Select the app**
-Use the app dropdown to select the PWA you want to update (e.g. `Xbox Cloud Gaming`).
-
-**3. Verify or change the browser**
-The Browser dropdown now shows only browsers detected on your system. Select the same browser you used in v1.0, or switch to a preferred one. If your browser is missing, see [Browser and Installation Problems](#browser-and-installation-problems).
-
-**4. Check Kiosk mode**
-Re-enable the Kiosk checkbox if the app had it on in v1.0. Cloud gaming apps (`Xbox Cloud Gaming`, `GeForce NOW`, `Amazon Luna`, `Boosteroid`, `AirGPU`) had this enabled by default.
-
-**5. Check Gamepad / WebHID**
-Re-enable the Gamepad checkbox for cloud gaming PWAs. This applies the full three-flag WebHID configuration.
-
-**6. Check GPU setting**
-Re-enable or disable GPU acceleration to match your v1.0 preference.
-
-**7. Click Install**
-Click the **Install** button. A new launch wrapper script is generated for your current session type and browser install method, replacing the old v1.0 script.
-
-**8. Verify the desktop shortcut**
-Open your application launcher and confirm the shortcut works. The icon and name are unchanged.
-
-**9. Repeat for remaining PWAs**
-Repeat steps 2–8 for each other-installed PWA.
+1. Confirm session type and browsers in the System banner.
+2. Migrate to `~/.appify` if you have not already.
+3. **Regenerate All Wrappers** (especially important for the 3.0.2 text-input fixes).
+4. Test one or two cloud-gaming or frequently used apps with the new **Launch** button.
+5. Optionally enable automatic Appify updates under **Update Settings**.
+6. Refresh the catalog if you want the latest default apps and extension presets.
 
 ---
 
-## How to Find Your v1.0 App Settings
+## Troubleshooting (3.0-specific)
 
-If you cannot remember how a specific app was configured in v1.0, look it up directly from the files below.
+**Typing does not work in Chromium-based app windows (blinking caret only)**  
+- On X11: regenerate wrappers (GTK_IM_MODULE=xim is now injected).  
+- On Wayland: enable **Force X11/XWayland Mode** in Advanced Options, then regenerate or reinstall the app.
 
-### Main Config File
+**Firefox extension store / custom extension fails with “already running”**  
+Fixed in 3.0. The store now remotes into the existing window or clears stale locks. Regenerate wrappers if you are still on an older wrapper.
 
-```
-~/.pwa_manager/config.json
-```
+**Extensions disabled after migrating to `~/.appify`**  
+Browser limitation. Open the app → extension manager → Repair / toggle.
 
-After migrating to 2.2.3, this becomes `~/.appify/config.json`.
+**Catalog empty or outdated**  
+Menu → **Refresh Catalog**. Requires network access to GitHub.
 
-Each app is stored as a JSON object keyed by its slug. Example entry:
+**Self-update fails**  
+Confirm install type (AppImage vs deb) under Update Settings. AppImage updates overwrite the binary in place; deb uses `apt-get` via pkexec.
 
-```json
-"xbox-cloud-gaming": {
-  "name": "Xbox Cloud Gaming",
-  "url": "https://www.xbox.com/play",
-  "kiosk": true,
-  "browser": "edge",
-  "gamepad": true
-}
-```
-
-**Key fields to check:**
-- `"browser"` — which browser key was used (e.g. `"edge"`, `"firefox"`, `"brave"`)
-- `"kiosk"` — `true`/`false`, whether fullscreen kiosk mode was enabled
-- `"gamepad"` — `true`/`false`, whether WebHID gamepad support was enabled
-- `"url"` — confirm the URL is correct for custom apps
-
-### Per-App Profile Files
-
-```
-~/.pwa_manager/profiles/<app-slug>/profile.json
-```
-
-After migrating: `~/.appify/profiles/<app-slug>/profile.json`
-
-Example:
-
-```json
-{
-  "browser": "edge",
-  "gamepad": true,
-  "extensions": []
-}
-```
-
-After reinstalling in v2.0, `profile.json` will also gain a `browser_type` field (`"native"`, `"flatpak"`, or `"snap"`).
-
-### Global Settings (nice, ionice, GPU)
-
-These are stored at the top level of `config.json` and migrated automatically:
-
-```json
-"gpu": true,
-"nice": 0,
-"ionice": 2
-```
+**Wrappers still reference old paths after migration**  
+Menu → **Regenerate All Wrappers**.
 
 ---
 
-## Config Behaviour Changes
+## Version Timeline (quick reference)
 
-### Default Browser Field
-
-In v1.0, the `"browser"` field in `config.json` was set once and stayed fixed, defaulting to `"edge"` for new apps. In v2.0, this field is **overwritten every time Appify starts**, reflecting your current system default browser. Per-app browser overrides stored in `profile.json` are unaffected.
-
-### Browser `cmd` Field
-
-In v1.0, the `"cmd"` field stored the resolved binary path. In v2.0, this is determined at runtime by `detect_browser_installation()` and the `cmd` field is no longer used for launching. Old `cmd` values in your `config.json` are harmless but ignored.
-
-### Updated `extra_flags` for Chromium Browsers
-
-| v1.0 | v2.0+ |
+| Version | Highlights |
 |---|---|
-| `--enable-features=WebHID --ozone-platform-hint=auto` | `--enable-features=WebHID --enable-gamepad-button-axis-events --disable-features=WebHidBlocklist` |
-
-Old config entries are patched automatically on startup — you get the new flags without losing customisations.
-
----
-
-## Custom PWAs Added in v1.0
-
-Custom apps added via the **Install Custom** dialogue are stored in `config.json` the same way as preset apps. They will appear in the dropdown in v2.0 and can be reinstalled normally.
-
-**If a custom app is missing from the list:**
-
-1. Open `~/.pwa_manager/config.json` (or `~/.appify/config.json` after migration) and search for your app name.
-2. **If found** — it is in config but not showing. Click the **Refresh** button in the UI.
-3. **If not found** — the app was not saved to config in v1.0. Recreate it using **Install Custom**. Your browser profile data is still in the profiles folder, so cookies and logins will be preserved once you reinstall.
+| 1.x | Initial GTK-based manager, hard-coded browser commands |
+| 2.0 | Intelligent browser detection, native Wayland/X11, expanded browsers |
+| 2.2.x | Categories, profile size, Regenerate Wrappers, `.appify` migration, Export/Import, userChrome |
+| **3.0** | **PyQt6 + Griffin theme, store.json catalog, Launch button, custom icons, bulk actions, self-updater** |
+| 3.0.1 | Light/dark theme fixes |
+| 3.0.2 | Chromium X11 input fix + Force X11/XWayland option |
 
 ---
 
-## Extensions
-
-Extension records are stored in `profile.json` and are carried over automatically — no action needed.
-
-Extensions themselves are installed inside the browser profile directory, which Appify never deletes. If your browser profile data is intact, your extensions will still be present when you launch the reinstalled PWA.
-
-**Extension Manager in v2.0+:**
-- Uses `detect_browser_installation()` to determine the correct launch command
-- If your browser is a Flatpak, the extension manager launches it with `flatpak run <id>` automatically
-- Extension preset URLs are unchanged from v1.0
-
-**Extensions and backups:** Before backing up an app, Appify (2.2.2+) will detect any recorded extensions and show a warning dialogue listing them by name. Extensions can cause the backup to freeze or produce an inconsistent archive due to browser sandbox behaviour. Remove them before backing up, then reinstall afterwards.
-
-**Extensions and export:** The Export All Data feature (2.2.3+) warns before the file chooser opens that extensions cannot be transferred. Uninstall them before exporting and reinstall on the destination machine.
-
----
-
-## Full Comparison: v1.0 vs v2.2.3
-
-| Feature | v1.0.x | v2.2.3 |
-|---|---|---|
-| Browser detection | Hard-coded `cmd` in config | Runtime detection: native / Flatpak / Snap |
-| Default browser | Always `edge` for new apps | Auto-detected from system (`xdg-settings`) |
-| Wayland support | `ozone-platform-hint=auto` (best-effort) | Full native Wayland flags injected per session type and compositor |
-| X11 Nvidia tearing | Not handled | `--use-gl=desktop --ignore-gpu-blocklist` for Chromium; WebRender prefs in Firefox `user.js` |
-| Supported browsers | Firefox, Edge, Brave, Vivaldi, Opera | Above + Chrome, Chromium, Ungoogled Chromium |
-| Gamepad flags | 1 WebHID flag | 3 WebHID/gamepad flags |
-| Config file | `~/.pwa_manager/config.json` | `~/.appify/config.json` (migration user-confirmed) |
-| Profile files | `~/.pwa_manager/profiles/` | `~/.appify/profiles/` (migration user-confirmed) |
-| `session_type` in config | Not present | Added automatically on startup |
-| `available_browsers` in config | Not present | Added automatically on startup |
-| Extension manager | Direct `cmd` launch | `detect_browser_installation()` aware |
-| System info banner | Not present | Shows display server, browser count, default, WebHID portal status |
-| Rescan Browsers | Not present | Hamburger menu option |
-| Backup Manager | Not present | Full backup/restore per app, up to 10 snapshots |
-| Backup extension warning | Not present | Dialog listing extensions by name before backup proceeds |
-| userChrome.css | Not present | Opt-in, per-app, under Firefox Advanced Options |
-| App categories | Not present | 11 categories, collapsible browse panel, ✓ installed markers |
-| Category on Install Custom | Not present | Dropdown selector in the Install Custom dialog |
-| Profile size display | Not present | Shown below app dropdown, measured asynchronously |
-| Regenerate All Wrappers | Not present | Hamburger menu — rewrites all launcher scripts for current session |
-| Directory migration | Not present | User-confirmed rename of `~/.pwa_manager` → `~/.appify` |
-| Export All Data | Not present | Zips entire `~/.appify`; warns about extensions first |
-| Import All Data | Not present | Extracts export zip; backs up current dir; regenerates wrappers |
-| Missing browser on install | Silent failure or wrong binary | Clear error message, install blocked |
-
----
-
-## Troubleshooting
-
-### Browser and Installation Problems
-
-**Browser dropdown shows my browser as unavailable**
-Your browser may be installed under a different package name. Install the browser first, then click **Rescan Browsers** from the hamburger menu.
-
-**App won't install: `Error: brave is not installed`**
-Appify verifies the browser exists before installing. Install the browser, click **Rescan Browsers**, then reinstall the PWA.
-
-**Default browser changed to the wrong one**
-Appify reads your system default on every startup. Change the system default via your distro's **Settings → Default Apps**, then restart Appify. Or select your preferred browser in the dropdown before installing each PWA.
-
-**Browser won't update while Appified apps are open**
-Close all apps made with Appify and close the main browser instance before updating. If the browser still does not update:
-- `sudo apt update && sudo apt upgrade` for native `.deb` installs
-- Check the Snap or Flatpak store if installed that way
-- For browsers installed as a `.deb` (like Edge), download the newest `.deb` and install it with your package manager or Gdebi
-
----
-
-### Display and Session Problems
-
-**Wayland apps are blurry or incorrectly scaled**
-The wrapper script was generated before Wayland support was added. Use **Regenerate All Wrappers** (hamburger menu, available in v2.2.2+) to rewrite all launcher scripts for your current session. If you are on an older version, reinstall the affected apps individually.
-
-**App opens on the wrong screen or at the wrong scale on a multi-monitor Wayland setup**
-Reinstall the app (or use **Regenerate All Wrappers**) while on Wayland — the wrapper needs to be generated from the correct session type to include the right Ozone flags.
-
-**Screen tearing when playing video on X11 with Nvidia**
-This was fixed in v2.2.0. Reinstall the affected apps (or use **Regenerate All Wrappers**) to pick up `--use-gl=desktop --ignore-gpu-blocklist` for Chromium browsers. For Firefox, reinstalling regenerates `user.js` with WebRender enabled.
-
-**Appify title bar says `UNKNOWN` for session type**
-Neither `WAYLAND_DISPLAY` nor `DISPLAY` environment variables are set in the process context under which Appify is running under. Try launching Appify from your application launcher rather than a terminal. If it is a terminal launch, ensure your session env vars are exported.
-
----
-
-### Gaming and Controller Problems
-
-**Gaming app has no gamepad input**
-Re-check the **WebHID Gamepad** checkbox before clicking Install. Appify applies three gamepad flags to the wrapper — if the checkbox was not checked at install time, those flags are absent. Reinstall with the checkbox enabled.
-
-**Gamepad checkbox shows a warning dialogue about WebHID portal**
-The `xdg-desktop-portal` daemon or your desktop environment's backend for it is not running. The warning is informational — you can still install, and the browser flags will be set — but the device-permission dialogue that lets the browser access your controller may not appear. To fix it, install the correct portal backend for your desktop and start the daemon:
-```
-systemctl --user start xdg-desktop-portal
-```
-The specific backend package depends on your desktop environment (e.g. `xdg-desktop-portal-kde`, `xdg-desktop-portal-gnome`, `xdg-desktop-portal-hyprland`).
-
-**Controller works in the browser normally, but not inside an Appified gaming PWA**
-The PWA profile is sandboxed. Make sure the Gamepad checkbox is enabled and reinstall. Also, confirm your xdg-desktop-portal stack is running (see above).
-
----
-
-### Stale Wrappers and Session Changes
-
-**I switched from X11 to Wayland (or vice versa) and my apps launch incorrectly**
-The launcher scripts embedded the old session type at install time. Use **Regenerate All Wrappers** from the hamburger menu (v2.2.2+). It rewrites every installed app's launcher and `.desktop` file for the current session in one action without touching any profile data. On older versions, reinstall each app individually.
-
-**Desktop shortcut launches but browser says 'not found'**
-The wrapper script references a browser binary that has moved or been removed (common after switching from native to Flatpak). Use **Regenerate All Wrappers** or reinstall the affected app after clicking **Rescan Browsers**.
-
-**App opens the wrong browser after I changed how it is installed (e.g. native → Flatpak)**
-Same cause as above. Click **Rescan Browsers**, then use **Regenerate All Wrappers** or reinstall the app.
-
----
-
-### Firefox-Specific Problems
-
-**userChrome.css stopped working after a Firefox update**
-This is expected behaviour — it is a Firefox limitation, not an Appify bug. Firefox's internal UI structure changes between updates and can break userChrome.css silently. Check the file against the current Firefox version, update it if needed, then reinstall the app in Appify to copy the updated file into the profile.
-
-**userChrome.css is not being applied at all**
-Confirm that a file was selected in the **Firefox Advanced Options** frame before installing. The path is saved in `profile.json` as `"userchrome_css_source"` — if that field is missing or empty, no file was copied. Select the file and reinstall.
-
-**Firefox profile launches but opens a blank page instead of the app URL**
-The `user.js` file in the profile may be missing or corrupted. Reinstall the app — Appify rewrites `user.js` on every install, which sets `browser.startup.homepage` to the correct URL.
-
-**Firefox kiosk app exits immediately or shows an error window**
-On Wayland, Firefox kiosk mode requires `MOZ_ENABLE_WAYLAND=1` to be set. This is handled by the wrapper script — if the script is old, reinstall or use **Regenerate All Wrappers**.
-
----
-
-### Config, Data, and Migration Problems
-
-**Custom app missing from the app list**
-Open `~/.appify/config.json` (or `~/.pwa_manager/config.json` if not yet migrated) and search for your app name.
-- **If found** — the app is in config but not showing. Click **Refresh** in the UI.
-- **If not found** — it was not saved to config. Recreate it via **Install Custom**. Your browser profile data is still in the profiles folder, so cookies and logins will be preserved once you reinstall.
-
-**`config.json` has an old `cmd` field for a browser**
-This is harmless. Appify ignores `cmd` and detects the browser binary at runtime. No manual editing needed.
-
-**App categories are not showing in the Browse by Category panel**
-This requires v2.2.2 or later. If you are on v2.2.2+, built-in app categories are backfilled automatically on first launch — click **Refresh** if the panel appears empty. Custom apps you added yourself have no category assigned by default; use the **Install Custom** dialogue (2.2.2+) to assign one at install time, or edit the `"category"` field in `config.json` directly using one of the 11 category names.
-
-**The migration dialogue appeared, and I clicked Later — how do I trigger it again?**
-Hamburger menu → **Migrate to .appify…** — this option is always available and shows the same dialogue.
-
-**Extensions appear disabled or show an error after migration to `.appify`**
-This is a browser limitation caused by the profile path change. Open the affected app's browser, go to the extension manager, and click Repair on any extension that shows an error. Ad blockers are most commonly affected. Other extensions may simply need to be toggled off and back on.
-
-**Export says it completed, but the zip seems small**
-Some files may have been skipped if they were locked by a running browser process. Close all Appified apps and the main browser, then export again for a complete archive.
-
-**Import failed partway through — my data is gone**
-It is not gone. Appify renames the existing `~/.appify` to a timestamped folder (e.g. `~/.appify_import_backup_20260612_143200`) before extracting. Rename that folder back to `~/.appify` to restore your previous state.
-
----
-
-### Running Out of Socket Connections (X11)
-
-If you cannot launch anything and apps fail silently, you may have hit the X11 socket connection limit. This happens when many browser instances and Appified apps are open simultaneously. Run:
-
-```
-lsof -U | awk '{print $1}' | sort | uniq -c | sort -nr | head -20
-```
-
-Output will look something like this:
-
-```
-560 msedge
-294 Discord
-168 dbus-daem
- 81 brave
- 69 gamemoded
- 36 pipewire
- 23 dolphin
- 22 xdg-deskt
-```
-
-If one process has an unusually large count, close its windows and tabs to free up connections. The fix is to close apps you are not using — Appified apps, browser tabs, and Electron apps all consume X11 socket connections.
-
----
-
-*Appify Migration Guide — v1.0.x → v2.0.0, updated through v2.2.3*
+*Appify Migration & Architecture Guide — covers v1.x / v2.x → v3.0 (current as of 3.0.2)*  
 *https://github.com/bobbycomet/Appify*
