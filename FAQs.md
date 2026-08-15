@@ -1,304 +1,271 @@
 # Appify – Frequently Asked Questions (FAQ)
 
+---
+
 ## What is Appify?
 
-Appify is a Linux desktop utility that turns any website into a **real, isolated desktop app** using your **already-installed browser**. Each app runs in its own browser profile with its own cookies, logins, storage, and extensions — without Electron, Flatpak sandboxing, or duplicated runtimes.
+Appify is a Linux desktop utility that turns any website into a **real, isolated desktop app** using a browser you already have installed (Firefox, Edge, Brave, Chrome, Chromium, Vivaldi, Opera, or Ungoogled Chromium — native, Flatpak, or Snap).
+
+Each app gets:
+
+- Its own browser profile (cookies, logins, storage, and extensions stay separate)
+- Its own launcher script and `.desktop` file
+- Its own icon
+- Optional kiosk mode, WebHID/gamepad flags, custom CSS (Firefox), and performance tuning
+
+Installs typically complete in under a second. Everything is managed through a graphical interface — no terminal required for normal use.
 
 ---
 
-## Is Appify an "advanced" tool?
+## How is this different from Chrome/Edge “Install as App”?
 
-**To use: no.**
+Browser “Install as App” / PWA install mostly creates a shortcut that still uses your **main browser profile**.
 
-Appify is fully GUI-driven and follows a simple flow:
+That means:
 
-1. Pick a site (or paste a URL)
-2. Choose a browser
-3. (Optional) Add extensions
-4. Click Install
+- Cookies, history, and storage are shared with normal browsing
+- Extensions load for every site (or none)
+- Taskbar/dock entries often still look like the browser itself
+- One compromised or misbehaving site can affect everything else in that profile
 
-Installs typically complete in **under one second**.
-
-**Internally: yes.** Appify handles browser detection, profile isolation, Wayland/X11 differences, security hardening, and performance tuning automatically, so users never have to.
-
----
-
-## How is this different from Chrome/Edge "Install as App"?
-
-Browser PWAs are mostly shortcuts that reuse your **main browser profile**.
-
-Appify creates:
-
-- A **separate browser profile per app**
-- **Per-app extensions** (e.g., BTTV only for Twitch)
-- **Independent taskbar icons and windows**
-- **No shared cookies, history, or telemetry**
-
-This results in true isolation and cleaner workflows.
-
----
-
-## One-sentence summary
-
-**Appify makes web apps behave like real Linux applications by isolating them correctly, launching them instantly, and staying out of the user's way.**
+Appify creates a **fully separate profile per app**. Nothing is shared with your main browser or with other Appify apps unless you deliberately clone or copy data.
 
 ---
 
 ## Will my data be safe?
 
-Yes. All Appify data is stored locally in your home directory at `~/.appify/` (or `~/.pwa_manager/` if you have not yet migrated — see below). Each PWA runs in its own isolated browser profile. Any data is contained entirely within that local profile. No other PWAs — and not even your main browser — can see or access it.
+Yes. All Appify data lives locally under `~/.appify/` (or `~/.pwa_manager/` if you have not migrated yet).
+
+Each PWA runs in its own isolated browser profile. Logins, cookies, local storage, and extensions for one app cannot be seen by another app or by your main browser.
+
+Appify itself does not phone home with your browsing data. The only network calls it makes are:
+
+- Fetching the optional app catalog (`store.json`) from GitHub
+- Checking for Appify updates (when you enable that feature)
+- Downloading favicons when you install an app
 
 ---
 
-## What is the `.appify` directory? I used to have `.pwa_manager`.
+## Where does Appify store its data?
 
-In version 2.2.3, Appify's data directory was renamed from `~/.pwa_manager` to `~/.appify`. The migration is **not automatic**. When you first launch 2.2.3, a dialog will ask you to confirm before anything is renamed.
+| Item | Location |
+|---|---|
+| Config | `~/.appify/config.json` |
+| App profiles | `~/.appify/profiles/<app-slug>/` |
+| Launcher scripts | `~/.appify/scripts/` |
+| Desktop files | `~/.local/share/applications/` |
+| Icons | `~/.local/share/icons/hicolor/512x512/apps/` |
+| Backups | `~/.appify/.backup/` |
+| Catalog cache | `~/.appify/store_cache.json` |
+| Launch log | `~/.appify/launch.log` |
 
-You can also trigger the migration at any time from **hamburger menu → Migrate to .appify**. If you choose Later, Appify keeps working from `~/.pwa_manager` until you decide to migrate. Nothing is deleted automatically.
-
-After migration, some browser extensions may appear disabled. This is a browser limitation caused by the path change, not an Appify bug. Open the extension manager in the affected app's browser and click Repair on any that need it. Ad blockers are most commonly affected.
-
-You may have the ~/.pwa_manager left in your home directory after migrating; just delete it after you confirm the migration is complete. If you have double the apps, one is likely the old ~/.pwa_manager, just look in properties (or edit application), go to the application tab, you will see a box for program. In the program box, you will see the launch command for the .sh file. If you see the .pwa_manager, replace it with .appify, and it will merge with the newer one, so there will only be one .desktop file.
-
-Example: `/home/user/.pwa_manager/scripts/pwa-launch-youtube.sh` change it to `/home/user/.appify/scripts/pwa-launch-youtube.sh`
-
-If you have any other migration issues, go to the Discord and tag me.
-
----
-
-## What PWAs can be made?
-
-Any website. There are no site restrictions or domain limitations. If it runs in a browser, Appify can appify it.
+Older installs may still use `~/.pwa_manager/`. Use **Menu → Migrate to .appify…** to rename the directory in place. Nothing is deleted.
 
 ---
 
-## Does Appify bundle a browser?
+## Do I need to reinstall my apps when upgrading to 3.0?
 
-No. Appify **never ships or downloads a browser**. It only uses browsers already installed on your system (native, Flatpak, or Snap), such as:
+**Usually no.**
 
-- Firefox
-- Chromium
-- Chrome
-- Edge
-- Brave
-- Vivaldi
-- Opera
-- Ungoogled Chromium
+- Your app list, URLs, settings, and profiles are preserved.
+- Launch scripts from 2.2.x continue to work.
+- For the newest Chromium text-input fixes and Firefox lock handling, run **Menu → Regenerate All Wrappers** once after upgrading.
 
-This avoids duplicated runtimes and keeps security updates under distro control. If the browser updates, the app updates.
+If you are coming from **1.x**, reinstall (or regenerate wrappers for) each installed app so the launch scripts pick up modern browser detection and Wayland/X11 flags.
 
 ---
 
-## Does Appify use Electron?
+## Why can’t I type in some Chromium-based apps? (blinking caret only)
 
-No. Appify does not wrap websites in Electron or ship its own Chromium build. All apps run in your real browser with native Wayland/X11 support.
+This is caused by upstream Chromium bugs in input-method handling.
 
----
+**On X11**  
+Appify 3.0.2+ injects `GTK_IM_MODULE=xim` into Chromium-based wrappers. Regenerate wrappers (or reinstall the app) to pick it up.
 
-## Issues with Flatpaks due to Flatpak sandboxing
+**On Wayland**  
+Enable **Force X11/XWayland Mode** in Advanced Options, then regenerate wrappers or reinstall. This routes the app through XWayland and avoids Chromium’s native Wayland text-input-v3 issues that can appear or worsen after a browser update.
 
-**Flatpak Firefox is not recognizing my controller** — Flatpak issue, not Appify's. It cannot be worked around in Appify.
-
-**Flatpak does not show the app icon** — Flatpak issue, not Appify's. It cannot be worked around.
-
-**I get weird screen tears** — If you are using Nvidia and X11, open Nvidia X Server Settings (with sudo), go to X Server Display Configuration, click Advanced, check Force Full Composition Pipeline, then Save to X Configuration File and Apply. This is an X11 issue that cannot be fully worked around in software for all cases.
+Firefox is not affected by these particular Chromium bugs.
 
 ---
 
-## WebHID issue
+## What browsers are supported?
 
-**Xbox Xcloud is not seeing my controller** — Use native Firefox; no WebHID is needed. Chromium browsers and XCloud do not work well together with WebHID. This is an Xbox issue, not Appify's.
+| Browser | Native | Flatpak | Snap |
+|---|---|---|---|
+| Firefox | ✅ | ✅ | ✅ |
+| Microsoft Edge | ✅ | ✅ | ✅ |
+| Brave | ✅ | ✅ | ✅ |
+| Vivaldi | ✅ | ✅ | ✅ |
+| Google Chrome | ✅ | ✅ | ✅ |
+| Chromium | ✅ | ✅ | ✅ |
+| Opera | ✅ | ✅ | ✅ |
+| Ungoogled Chromium | ✅ | — | — |
 
----
-
-## Is Appify safe to use?
-
-Yes. Appify is designed with a conservative security posture:
-
-- Profile directories are created with **`0700` permissions**
-- Config files are written atomically with **`0600` permissions**
-- URLs are validated (`http/https` only; `file:`, `data:`, `javascript:` blocked)
-- Shell arguments are sanitized and quoted
-- Downloaded icons are size-limited, and magic-byte validated
-- Backup and import archives are path-traversal checked before any extraction
-
-Appify runs entirely in **user space** and does not require elevated privileges.
+Appify detects which ones are installed at startup and when you click **Rescan Browsers**.
 
 ---
 
-## Does Appify run background services or daemons?
+## Can I use a different browser for different apps?
 
-No. Appify does not install services, daemons, or background processes. It only runs when you launch the Appify GUI or when you start an installed app.
+Yes. Each app remembers its own browser choice in its `profile.json`. Changing the global default (or your system default browser) does not overwrite per-app settings.
 
----
-
-## What happens if I uninstall Appify?
-
-Uninstalling Appify removes the application, but **does not delete your app profiles by default**. If you reinstall Appify later, your apps can pick up exactly where they left off. You may manually delete `~/.appify/` if desired.
+Some catalog apps may have a hard `browser_override` (for example, cloud-gaming titles that require Chromium). In that case, the browser dropdown is locked for that app.
 
 ---
 
-## Can I back up my apps?
+## How do extensions work?
 
-Yes, in two ways.
+- **Presets** — many catalog apps ship recommended extensions. Use **Install Presets** to open the correct store pages in the app’s profile.
+- **Open Store** — opens the browser’s extension store inside the selected app’s profile.
+- **Add Custom** — paste a name + HTTPS store URL (Chrome Web Store, Firefox Add-ons, Edge Add-ons, Opera Add-ons, or Google Workspace Marketplace).
 
-**Per-app backup** backs up a single app's profile, launcher script, icon, and desktop file to `~/.appify/.backup/<app-name>/`. Appify keeps up to 10 timestamped snapshots per app and prunes the oldest when the limit is exceeded. Before backing up, Appify checks for recorded extensions and shows a warning — see below.
+Extension *files* live inside the browser profile. Appify only records the list of names/URLs so it can show them in the UI and warn you before backups/exports.
 
-**Export All Data** (hamburger menu → Export All Data…, available in v2.2.3+) zips your entire `~/.appify/` directory into a single portable file. This is the recommended method for moving your setup to a new machine. Before the file chooser opens, Appify warns you that extensions cannot be included — see below.
+**Important limitations**
 
----
-
-## Why don't extensions get backed up or exported?
-
-Browsers store extension data in internal locations tied to the specific browser installation and profile path. Including them in archives risks corruption, freezes, and crashes — and on a different machine, the paths will not match anyway.
-
-This is a browser limitation, not an Appify design choice.
-
-**For per-app backups:** Appify 2.2.2+ detects recorded extensions before backing up and shows a warning dialog listing them by name. You can cancel, remove the extensions, then back up cleanly, or proceed knowing the backup may be unstable.
-
-**For Export All Data:** Appify 2.2.3+ shows a warning before the file chooser opens: "Extensions cannot be exported due to browser limitations. It is recommended to uninstall them before continuing. You will need to reinstall them on the destination machine." You choose Yes to proceed or No to cancel. If you have the apps pinned in the taskbar, remove them before continuing. 
+- Extensions cannot be reliably exported or transferred between machines (browser sandbox restriction).
+- Before backing up or exporting, Appify warns you if extensions are present. For the cleanest backup, remove them first, then reinstall afterwards.
 
 ---
 
-## How do I move my entire Appify setup to a new machine?
+## What is the difference between Uninstall, Delete App, and removing a profile?
 
-1. On the source machine: hamburger menu → **Export All Data...**
-2. Follow the extension warning — uninstall extensions from app profiles first if you want a clean transfer
-3. Choose a save location and export
-4. Copy the zip to the new machine
-5. On the new machine: hamburger menu → **Import All Data…**
-6. Read the warning dialog and click **Choose File…**
-7. Select the zip — Appify backs up any existing data first, extracts, and regenerates all launcher scripts for the new machine's session and browsers
-8. Reinstall extensions in each app on the new machine
+| Action | What it does |
+|---|---|
+| **Uninstall** | Removes the launcher, desktop file, and “installed” marker. Profile data (logins, etc.) is kept. |
+| **Delete App** | Removes the app entry from the catalog list. You can choose to keep or delete the profile. |
+| Manually deleting `~/.appify/profiles/<slug>` | Permanently removes that app’s browser data. |
 
 ---
 
-## Can I manually add extensions?
+## How do backups work?
 
-Yes. You have two options:
-
-- **Add Custom**: Add an extension via a direct link and assign it a name. This method is tracked by Appify and included in management features.
-- **Open Store**: Opens the full tabbed browser UI for that specific PWA instance. You can install extensions directly from the browser's extension store.
-
-Extensions added via **Open Store** are **not** tracked by Appify. If you want Appify to manage and track extensions, use **Add Custom**.
-
----
-
-## Why did my GUI freeze and force-quit, and now my backup folder has an incomplete backup?
-
-This happens when extensions are present in the profile during backup. Extensions are third-party tools and do not reliably store their state within the browser profile, which can cause the browser to hang when its profile directory is being archived.
-
-Starting in v2.2.2, Appify detects recorded extensions before backing up and warns you with a dialog listing them by name. Cancel the backup, remove the extensions from the browser profile, then back up cleanly. This is because of browser behavior, not Appify.
+- **Backup** (per app) or **Backup Manager** creates a timestamped `.tar.gz` under `~/.appify/.backup/<slug>/` (up to 10 retained per app).
+- **Backup All Installed Apps** backs up every installed app in one pass.
+- Restore overwrites the current profile for that app.
+- **Export All Data** zips the entire `~/.appify` directory (with a warning about extensions).
+- **Import All Data** replaces the current data directory after first making a timestamped backup of what you already have, then regenerates wrappers for the current machine.
 
 ---
 
-## Does Appify support Wayland?
+## Why do some extensions break after migrating to `~/.appify`?
 
-Yes. Appify detects your compositor (GNOME, KDE, Sway, Hyprland, COSMIC, etc.) and applies the correct Wayland flags automatically. Firefox and Chromium-based browsers receive compositor-appropriate handling.
+The profile path changed. Browsers sometimes treat that as a different location and mark extensions as corrupted or disabled. This is a browser limitation, not an Appify bug.
 
----
-
-## Is Appify compatible with X11?
-
-Yes. Appify works on both **Wayland and X11** sessions and automatically adapts at runtime.
+Open the affected app → its extension manager → click **Repair** (or disable/re-enable). Ad blockers are the most commonly affected.
 
 ---
 
-## Does Appify work with controllers and cloud gaming?
+## What is “Force X11/XWayland Mode”?
 
-Yes. Appify supports WebHID, Gamepad APIs, Kiosk mode, GPU acceleration, and performance tuning (nice / ionice). It includes presets for major cloud gaming platforms.
+On Wayland sessions, Chromium’s native text-input handling can drop keystrokes in `--app` windows (especially after certain Chromium updates). Enabling this option makes Chromium-based Appify apps run through XWayland instead of native Wayland Ozone, which avoids the bug.
 
----
-
-## How fast is Appify?
-
-Typical install times are **well under one second**. The slowest measured install during testing was approximately **0.68 seconds**, thanks to ghost profiles and zero runtime downloads.
+It has no effect on X11 sessions or on Firefox. Leave it off unless you hit the typing problem.
 
 ---
 
-## Does Appify collect telemetry?
+## Can I customise the look of Firefox apps?
 
-No. Appify does not collect analytics, usage data, or telemetry. Any telemetry comes solely from the browser you choose to run.
+Yes. Under **Advanced Options** you can paste:
 
----
+- `userChrome.css` — styles the browser chrome (tabs, toolbars, address bar)
+- `userContent.css` — styles the page content
 
-## Is Appify open source?
+These are written into the app’s profile `chrome/` directory on install/update/regenerate. They take effect on the next launch.
 
-Yes. Appify is open source and available on GitHub. Users are encouraged to audit the code, file issues, and contribute.
-
----
-
-## Why isn't Appify available as a Flatpak?
-
-Flatpak sandboxing interferes with browser detection, extension installation, profile isolation, Wayland/X11 switching, and WebHID and controller support. For these reasons, Appify ships as a native application.
+**Note:** userChrome.css is fragile. Firefox’s internal UI structure changes between releases and can silently break custom CSS. That is a Firefox limitation.
 
 ---
 
-## Will Appify support Windows?
+## How do I update Appify itself?
 
-A Windows port is in development. The isolation model and browser orchestration are being adapted for Windows environments.
+1. **Menu → Update Settings…**
+2. Click **Check Now**.
+3. If a newer version is available, use **Download & Install Update** (works for both AppImage and `.deb` installs).
+4. Optionally enable automatic checks on a schedule (hourly / daily / weekly / custom systemd timer).
 
----
-
-## Who is Appify for?
-
-Appify is ideal for Linux users who want real web apps, streamers and VTubers, cloud gamers, developers managing multiple accounts, privacy-conscious users, and Wayland users who want things to just work.
-
----
-
-## Where can I get help or contribute?
-
-- **GitHub Issues:** bug reports and feature requests
-- **Discord:** community support and discussion
-- **Patreon / Ko-fi:** early builds and project support
+You can also download releases manually from the [GitHub Releases](https://github.com/bobbycomet/Appify/releases) page.
 
 ---
 
-## Why is my Discord PWA not sending system notifications?
+## The catalog is empty / missing apps I expect
 
-You need to enable notifications inside the **instance browser settings**, not your main browser.
+1. Check your network connection.
+2. **Menu → Refresh Catalog**.
+3. If it still fails, Appify continues with the last cached catalog (or offline mode). New default apps only appear after a successful fetch of `store.json`.
 
-1. Use **Open Store** to open the tabbed browser view for that PWA instance
-2. Go to the browser's settings
-3. Enable **System Notifications** (or equivalent)
-4. Fully close **both** the tabbed instance and the PWA instance
-
-The setting will only apply after both are closed and relaunched.
+Custom apps you added yourself are stored in your local config and are never removed by a catalog refresh.
 
 ---
 
-## Why is YouTube saying "Content unavailable"?
+## An app won’t install — “browser is not installed”
 
-This is not caused by Appify. YouTube actively fights ad blockers and content-modifying extensions. To diagnose, check whether the video plays with extensions disabled, or press **F5** to refresh. If the issue is extension-related, wait for the extension to update. Appify does not control or modify extension behavior.
+Appify only offers browsers it can actually detect. Install the browser, then:
 
----
+**Menu → Rescan Browsers**
 
-## How much disk space do PWAs created by Appify use?
-
-It depends entirely on what the site does and which extensions are installed.
-
-During testing, Appify PWAs ranged from:
-- ~27 MB (e.g. Gmail with no extensions)
-- Up to ~1.8 GB (e.g., Twitch or Kick with ~3 extensions)
-
-This range is normal for fully isolated browser profiles. 17 apps in total — including heavy hitters like YouTube, Kick, two anime sites, and Twitch, all active, came out to approximately 6.8 GB combined. That is for all 17 apps together, not individually.
-
-**Why this is considered normal:** Appify PWAs are real browser instances with real profiles, not shortcuts or wrappers. Disk usage reflects cached media, IndexedDB and localStorage, WASM modules, and extension data. Appify intentionally avoids profile deduplication hacks, shared cache tricks, or unsafe extension copying — those approaches risk data corruption, crashes, or privacy leaks.
-
-You can now see the exact profile size for any installed app directly below the app dropdown in the main window.
+If the browser is installed under an unusual name or path, detection may still fail. Native, Flatpak, and Snap installs of the supported browsers are recognised.
 
 ---
 
-## What is the RAM usage?
+## Desktop shortcuts stopped working after I switched from X11 to Wayland (or changed how a browser is installed)
 
-Google Docs uses only 300–500 MB, depending on whether you have add-ons.
+The launcher scripts embed the session type and browser launch method that were current at install time.
 
-YouTube took up 1–1.2 GB of RAM with 2 extensions (SponsorBlock, Pie AdBlock). Twitch took up 1.3–1.5 GB of RAM with 4 extensions (Pie AdBlock, 7TV, BetterTTV, FrankerFaceZ). This is on par with average browser tab behavior. Extension scripts are the primary driver of RAM growth.
+**Menu → Regenerate All Wrappers** rewrites every installed app’s script and `.desktop` file for the current session and browser detection state. No profile data is touched.
+
+---
+
+## Profile size shows “—” or seems wrong
+
+The size is measured asynchronously from the on-disk profile directory. Apps that have never been launched (or have no profile yet) show a dash. Very large profiles can take a moment to calculate.
 
 ---
 
-## Compared to Electron wrappers
+## Does Appify work on non-systemd distros?
 
-No 100–300 MB duplicated runtime per app, lower total footprint for multiple sites. Some Electron apps can use up to 4 GB of RAM alone. Appify apps are real browser profiles, not bundled Chromium instances.
+Appify itself runs without systemd. The optional **automatic update timer** requires systemd. Manual update checks and one-click install still work everywhere.
+
+Supported packaging targets are primarily systemd-based distros via `.deb` and the universal AppImage.
 
 ---
+
+## Is there a Windows or macOS version?
+
+Not yet. Appify is currently Linux-only. A Windows version is planned but not released.
+
+---
+
+## Where can I get help or report bugs?
+
+- [Discord](https://discord.gg/fMCpeNCxhv) (Preferred) – Best for fast support, general questions, feature requests, and security vulnerabilities/exploits (to prevent public exposure before a fix is ready).
+- [GitHub Issues](https://github.com/bobbycomet/Appify/issues) – For general bugs and public discussion.
+
+
+When reporting a problem, include:
+
+- Appify version (shown in the window title and About dialog)
+- Distro and desktop environment / compositor
+- Session type (Wayland or X11) — shown in the System banner
+- Browser and install method (native / Flatpak / Snap)
+- Relevant lines from `~/.appify/launch.log`
+
+---
+
+## Quick glossary
+
+| Term | Meaning |
+|---|---|
+| **Profile** | Isolated browser user-data directory for one app |
+| **Wrapper** | The small shell script that launches the browser with the correct flags and profile |
+| **Catalog / store.json** | Remote list of default apps and extension presets |
+| **Regenerate Wrappers** | Rebuild all launcher scripts + desktop files without touching profile data |
+| **Kiosk** | Fullscreen, minimal browser UI |
+| **WebHID / Gamepad** | Extra Chromium flags for cloud-gaming controllers |
+| **Force X11/XWayland** | Run Chromium apps through XWayland to avoid Wayland text-input bugs |
+
+---
+
+*Appify FAQ — current as of 3.0.2*  
+*https://github.com/bobbycomet/Appify*
