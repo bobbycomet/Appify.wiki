@@ -231,6 +231,18 @@ Supported packaging targets are primarily systemd-based distros via `.deb` and t
 
 ---
 
+## Why do my Twitch Watch Streaks not update?
+
+They will update; they just take a moment. Twitch may take longer to display Watch Streak recovery confirmation when running Twitch in Appify's dedicated app window. The recovery itself can still register; the confirmation may appear after Twitch synchronizes the account state. Browser mode may display the confirmation sooner. This behavior originates from Twitch's web application and is not specific to Appify.
+
+How to make sure:
+
+- After watching a VOD or clip, click the same stream streak broke message.
+- If the message sends you back to a VOD or clip, wait for 60 seconds, or reload the page
+- Click the broken streak message again, and it should say "No available media meets requirements, as you already saved your streak" or a similar message
+
+---
+
 ## Is there a Windows or macOS version?
 
 Not yet. Appify is currently Linux-only. A Windows version is planned but not released.
