@@ -79,6 +79,7 @@ Firefox receives first-class support alongside Chromium-based browsers, includin
 * Optional `userContent.css`
 * The **Remove navigation bar** feature
 * Firefox-specific browser configuration
+* `.js` files are not supported, they are manually added as this is niche.
 
 Firefox and Chromium do not implement every feature in exactly the same way. Appify handles those differences internally so that users receive a consistent application experience.
 
