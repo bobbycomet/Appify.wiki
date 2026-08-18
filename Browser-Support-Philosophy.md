@@ -74,7 +74,6 @@ Appify currently supports:
 Firefox receives first-class support alongside Chromium-based browsers, including:
 
 * Isolated profiles
-* Generated `user.js`
 * Extension support
 * Optional `userChrome.css`
 * Optional `userContent.css`
