@@ -245,7 +245,18 @@ How to make sure:
 
 ## Is there a Windows or macOS version?
 
-Not yet. Appify is currently Linux-only. A Windows version is planned but not released.
+No, it was originally planned, but that would require a different plan for multiple file types, as Windows and Linux have different file systems and files for applications and application requirements. The maintenance would have been too much to keep up with two versions.
+
+---
+
+## Brave is not playing any media. Why?
+
+- Install Widevine. If you are on any DRM protected site, even with a subscription, you will get an endless buffer screen. Sites include,
+  but not limited to Disney+, HULU, Netflix, Amazon Prime Video. 
+- The PWA generated will offer for you to install it. 
+- It may prompt you twice, agree to both to `Allow` and then a second browser tab will open, just close it. It opens another browser tab in
+  a different window for the install of Widevine. 
+- Your video should play now.
 
 ---
 
