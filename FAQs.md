@@ -1,4 +1,3 @@
-```markdown
 # Appify – Frequently Asked Questions (FAQ)
 
 **Appify FAQ — current as of 3.0.4**  
@@ -380,4 +379,3 @@ Providing this information helps narrow down whether the issue originates from A
 | Kiosk                | Fullscreen, minimal browser UI.                                                      |
 | WebHID / Gamepad     | Extra Chromium flags for cloud-gaming controllers.                                   |
 | Force X11/XWayland   | Run Chromium apps through XWayland to avoid Wayland text-input bugs.                 |
-```
